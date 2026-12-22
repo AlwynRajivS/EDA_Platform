@@ -4084,6 +4084,42 @@ const menu=()=>{document.querySelector('.pop')?.remove();const p=h('div',{class:
   p.append(h('button',{style:'display:block;width:100%',onclick:()=>p.remove()},'Close'));document.body.append(p);};
 const m0=miniInit;miniInit=function(){m0();$('#brand').after(h('button',{id:'dlb',onclick:menu},'⬇ Download'));};
 }catch(e){console.error(e);}})();
+/* ===== dual screen scope ===== */
+(function(){try{
+const st=document.createElement('style');st.textContent=`
+#dual{flex:1;display:none;flex-direction:column;min-height:0;gap:4px;padding:4px}
+#live.dual #dual{display:flex}#live.dual .lscope>div:nth-child(2){display:none!important}#live.dual #frz:not(.on){display:none}#live.dual #meas,#live.dual #thumb{display:none}#live.dual #frz{top:auto;bottom:8px}
+.scr{flex:1;display:flex;flex-direction:column;min-height:0;border:1px solid var(--bd);border-radius:8px}
+.scr select{align-self:flex-start;margin:3px;min-height:34px}.scr canvas{flex:1;width:100%;min-height:0;touch-action:none}`;
+document.head.append(st);
+const VIEWS=[['1','CH1 wave'],['2','CH2 wave'],['3','CH3 wave'],['4','CH4 wave'],['all','All channels'],['xy','XY: CH2 against CH1'],['f1','FFT of CH1'],['f2','FFT of CH2']];
+const choice=['1','2'];
+function draw(cv,view){const W=cv.clientWidth,H=cv.clientHeight,dpr=devicePixelRatio||1;if(!W||!H)return;cv.width=W*dpr;cv.height=H*dpr;const g=cv.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);
+  g.strokeStyle=TC.grid;g.beginPath();for(let i=1;i<10;i++){g.moveTo(W*i/10,0);g.lineTo(W*i/10,H);}for(let i=1;i<6;i++){g.moveTo(0,H*i/6);g.lineTo(W,H*i/6);}g.stroke();
+  g.fillStyle=TC.fg2;g.font='12px sans-serif';const say=t=>g.fillText(t,6,H/2);
+  const D=scopeData();if(!D)return say('Press Run to see the wave');
+  const pr=scopeProbes(App.sim),get=ch=>{const q=pr.find(p=>p.ch===ch);return q?{ch,y:App.sim.vOf(q.net).slice(D.i0,D.i1),col:SC.ch[ch-1].col}:null;};
+  const range=y=>{let a=Math.min(...y),b=Math.max(...y);if(b-a<1e-9){a-=1;b+=1;}const m=(b-a)*.08;return [a-m,b+m];};
+  const line=(x,y,col)=>{g.strokeStyle=col;g.lineWidth=2;g.beginPath();x.forEach((v,i)=>i?g.lineTo(v,y[i]):g.moveTo(v,y[i]));g.stroke();};
+  const note=(a,b)=>{g.fillStyle=TC.fg2;g.textAlign='left';g.fillText(a,6,13);g.textAlign='right';g.fillText(b,W-6,H-5);g.textAlign='left';};
+  if(view==='xy'){const a=get(1),b=get(2);if(!a||!b)return say('XY needs probes on CH1 and CH2');const rx=range(a.y),ry=range(b.y);
+    line(a.y.map(v=>(v-rx[0])/(rx[1]-rx[0])*W),b.y.map(v=>H-(v-ry[0])/(ry[1]-ry[0])*H),b.col);return note('CH2 '+fmtSI(ry[1],3,'V'),'CH1 '+fmtSI(rx[1],3,'V'));}
+  if(view[0]==='f'){const s=get(+view[1]),sp=s&&spectrum(D.t,s.y);if(!sp)return say('No signal on CH'+view[1]);
+    let k=1;for(let i=2;i<sp.mag.length;i++)if(sp.mag[i]>sp.mag[k])k=i;const n=Math.min(sp.mag.length,Math.max(20,k*10)),top=Math.max(...sp.mag.slice(0,n))*1.1||1;
+    line(sp.f.slice(0,n).map((f,i)=>i/(n-1)*W),sp.mag.slice(0,n).map(m=>H-m/top*H),s.col);return note('Peak '+fmtSI(sp.f[k],3,'Hz'),'0 to '+fmtSI(sp.f[n-1],3,'Hz'));}
+  const list=(view==='all'?[1,2,3,4]:[+view]).map(get).filter(Boolean);if(!list.length)return say('No probe on this channel');
+  const [lo,hi]=range(list.flatMap(s=>s.y)),x=D.t.map(t=>(t-D.t0)/(D.t1-D.t0)*W);
+  for(const s of list)line(x,s.y.map(v=>H-(v-lo)/(hi-lo)*H),s.col);
+  note(fmtSI(hi,3,'V')+'  to  '+fmtSI(lo,3,'V'),fmtSI(P().settings.timeDiv,2,'s')+'/div');}
+const open2=openLive;openLive=function(){if($('#live'))return;open2();const ov=$('#live'),host=ov.querySelector('.lscope'),hdr=ov.querySelector('.lh');
+  const cvs=[];const box=h('div',{id:'dual'},...choice.map((c,i)=>{const cv=h('canvas');cvs.push(cv);
+    cv.addEventListener('click',()=>{const b=[...host.querySelectorAll('.bar button')].find(x=>(x.title||'').startsWith('Freeze the display'));if(b)b.click();});
+    return h('div',{class:'scr'},h('select',{onchange:e=>{choice[i]=e.target.value;}},...VIEWS.map(([v,t])=>h('option',{value:v,selected:v===c},t))),cv);}));
+  host.append(box);
+  const btn=h('button',{onclick:()=>{const on=ov.classList.toggle('dual');btn.classList.toggle('on',on);setTimeout(()=>SC.plot&&SC.plot.resize(),30);}},'Dual');
+  hdr.insertBefore(btn,hdr.children[1]);
+  const id=setInterval(()=>{if(!ov.isConnected){clearInterval(id);return;}if(ov.classList.contains('dual'))cvs.forEach((cv,i)=>draw(cv,choice[i]));},100);};
+}catch(e){console.error(e);}})();
 (function boot(){
   try{
     const th=store.get('eda.theme');if(th)App.theme=th;else App.theme=matchMedia&&matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';
