@@ -2301,8 +2301,9 @@ function fitView(){if(App.ws==='pcb'||(App.ws==='split'&&PCB.focus)){pcbFit();re
   const w=b[2]-b[0]+6,hh=b[3]-b[1]+6;v.z=clamp(Math.min(SCH.W/(w*GR),SCH.H/(hh*GR)),.15,3);v.x=SCH.W/2-((b[0]+b[2])/2)*GR*v.z;v.y=SCH.H/2-((b[1]+b[3])/2)*GR*v.z;schNeed();}
 /* ---------------- model helpers ---------------- */
 function compById(id){return P().sch.comps.find(c=>c.id===id);}
+function freeChannel(s){const n=[1,2,3,4].find(k=>!s.comps.some(c=>c.type==='PROBE'&&+c.p.ch===k));if(!n)toast('All 4 scope channels are in use. This probe shares CH4.');return n||4;}
 function addComp(type,x,y,rot=0,params){
-  const s=P().sch;const c={id:uid(),type,x,y,rot,p:Object.assign(pdef(type),params||{}),ref:nextRef(s,type),state:{}};s.comps.push(c);
+  const s=P().sch;const c={id:uid(),type,x,y,rot,p:Object.assign(pdef(type),params||{}),ref:nextRef(s,type),state:{}};if(type==='PROBE'&&!(params&&params.ch))c.p.ch=freeChannel(s);s.comps.push(c);
   App.sel.clear();App.selWires.clear();App.sel.add(c.id);App.selRef=c.ref;snapshot('Add '+type);topologyChanged();refreshPanels();schNeed();return c;}
 function topologyChanged(){App.topo=true;clearTimeout(App.topoT);App.topoT=setTimeout(()=>{rebuildSim();refreshPanels();},120);markDirtyUI();}
 function markDirtyUI(){markDirty();schNeed();}
@@ -2397,7 +2398,7 @@ function copySel(){const cs=selComps();if(!cs.length)return;const pins=new Set()
   const ws=P().sch.wires.filter(w=>App.selWires.has(w.id)||(pins.has(w.pts[0].join(','))&&pins.has(w.pts[w.pts.length-1].join(','))));
   App.clip=JSON.stringify({comps:cs,wires:ws});toast(cs.length+' part(s) copied');}
 function pasteSel(off=2){if(!App.clip)return;const d=JSON.parse(App.clip);const s=P().sch;App.sel.clear();App.selWires.clear();
-  for(const c of d.comps){c.id=uid();c.x+=off;c.y+=off;c.ref=nextRef(s,c.type);s.comps.push(c);App.sel.add(c.id);}
+  for(const c of d.comps){c.id=uid();c.x+=off;c.y+=off;c.ref=nextRef(s,c.type);if(c.type==='PROBE')c.p.ch=freeChannel(s);s.comps.push(c);App.sel.add(c.id);}
   for(const w of d.wires){w.id=uid();w.pts=w.pts.map(p=>[p[0]+off,p[1]+off]);s.wires.push(w);App.selWires.add(w.id);}
   App.clip=JSON.stringify({comps:d.comps.map(c=>deep(c)),wires:d.wires});snapshot('Paste');topologyChanged();refreshPanels();schNeed();}
 function duplicateSel(){copySel();pasteSel();}
@@ -2441,7 +2442,7 @@ function labelOf(c){const d=LIB[c.type];let v='';
   return v;}
 function drawScene(g,v,W,Hh,o={}){
   const live=App.live||{},sim=App.sim,sch=P().sch;
-  g.save();g.setTransform(1,0,0,1,0,0);
+  g.save();
   if(!o.noClear){g.fillStyle=TC.cv;g.fillRect(0,0,W,Hh);}
   g.restore();
   g.save();g.translate(v.x,v.y);g.scale(GR*v.z,GR*v.z);
@@ -2601,7 +2602,7 @@ function updateLiveInfo(){const el=$('#liveInfo');if(!el)return;const cs=selComp
   if(sim&&sim.dig&&d.dom==='D'){d.pins.forEach((p,pi)=>{const v=sim.dig.netVal(sim.model.net(ci,pi));s+=`${p[2]}: ${v>1?(v===2?'X':'Z'):v}\n`;});}
   el.style.whiteSpace='pre';el.textContent=s||'Run the simulation to see values.';}
 function insertTemplate(id,ox,oy){const t=TEMPLATES.find(x=>x.id===id);if(!t)return;const sch=buildTemplate(t.def,ox,oy);const s=P().sch;
-  const refs=new Set(s.comps.map(c=>c.ref));for(const c of sch.comps){c.ref=nextRef(s,c.type);s.comps.push(c);}for(const w of sch.wires)s.wires.push(w);
+  const refs=new Set(s.comps.map(c=>c.ref));for(const c of sch.comps){c.ref=nextRef(s,c.type);if(c.type==='PROBE')c.p.ch=freeChannel(s);s.comps.push(c);}for(const w of sch.wires)s.wires.push(w);
   App.sel.clear();App.selWires.clear();sch.comps.forEach(c=>App.sel.add(c.id));snapshot('Template');topologyChanged();refreshPanels();toast('Inserted: '+t.name);schNeed();}
 /* ---------------- simulation control ---------------- */
 function uicSetting(){const u=P().settings.uic;return u==='auto'?undefined:u==='zero';}
@@ -4065,7 +4066,7 @@ const mini1=miniInit;miniInit=function(){mini1();const w=$('#schwrap'),bar=$('#m
   let down=null,first=null,timer=null;const cancel=()=>clearTimeout(timer);
   w.addEventListener('pointerdown',e=>{cancel();down=null;if(e.target!==SCH.cv||!e.isPrimary||e.button||SCH.place||SCH.mode!=='select')return;const wp=s2w(...schPos(e)),pin=pinHit(wp[0],wp[1]),c=compHit(wp[0],wp[1]);down={x:e.clientX,y:e.clientY,pin,t:Date.now()};
     if(c&&!pin)timer=setTimeout(()=>{SCH.drag=null;down=null;App.sel.clear();App.sel.add(c.id);refreshPanels();schNeed();
-      pop(c.ref,h('button',{onclick:()=>editValue(c)},'Edit value'),...[['Rotate',rotateSel],['Copy',copySel],['Duplicate',duplicateSel],['Delete',deleteSel]].map(([t,f])=>h('button',{onclick:()=>{f();document.querySelector('.pop').remove();}},t)));},600);});
+      pop(c.ref,h('button',{onclick:()=>editValue(c)},'Edit value'),...[['Rotate',rotateSel],['Copy',copySel],['Duplicate',duplicateSel],['Delete',deleteSel]].map(([t,f])=>h('button',{onclick:()=>{f();document.querySelector('.pop').remove();}},t)));},600);},true);
   w.addEventListener('pointermove',e=>{if(down&&Math.hypot(e.clientX-down.x,e.clientY-down.y)>8){cancel();down=null;}});
   w.addEventListener('pointercancel',()=>{cancel();down=null;});
   w.addEventListener('pointerup',()=>{cancel();const d=down;down=null;if(!d)return;if(!d.pin){first=null;return;}
