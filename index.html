@@ -65,7 +65,7 @@ dialog{margin:auto;border:0;background:none;max-width:96vw}dialog img{max-width:
 <section id="features"><h2>Everything on one bench</h2><div class="cards" id="cards"></div></section>
 <section><h2>How to get the app</h2><ol class="cards steps"><li><h3>Register</h3><p>Fill in the form.</p></li><li><h3>Wait for approval</h3><p>An administrator reviews your request. You get an email within 24 hours.</p></li><li><h3>Download</h3><p>Enter your email, then the code we send you.</p></li></ol></section>
 <section class="two">
-<section id="register"><form class="panel" id="fReg"><h2>Register</h2><div class="fields"><input name="name" placeholder="Full name" aria-label="Full name" autocomplete="name" required><input name="email" type="email" placeholder="Email" aria-label="Email" autocomplete="email" required><input name="mobile" type="tel" placeholder="Mobile number" aria-label="Mobile number" autocomplete="tel"><input name="org" placeholder="College or organisation" aria-label="College or organisation" required></div><textarea name="purpose" placeholder="Why do you need the software?" aria-label="Why do you need the software?"></textarea><div id="cap"></div><p>Your details are stored to review your request.</p><button class="btn">Send request</button><p class="msg" role="status"></p></form></section>
+<section id="register"><form class="panel" id="fReg"><h2>Register</h2><div class="fields"><input name="name" placeholder="Full name" aria-label="Full name" autocomplete="name" required><input name="email" type="email" placeholder="Email" aria-label="Email" autocomplete="email" required><input name="mobile" type="tel" placeholder="Mobile number" aria-label="Mobile number" autocomplete="tel"><input name="org" placeholder="College or organisation" aria-label="College or organisation" required></div><textarea name="purpose" placeholder="Why do you need the software?" aria-label="Why do you need the software?"></textarea><div id="cap"><label for="ans" id="q">Loading the robot check…</label><input id="ans" name="answer" inputmode="numeric" autocomplete="off" placeholder="Your answer" required><button type="button" class="btn alt" id="newq">New question</button></div><p>Your details are stored to review your request.</p><button class="btn">Send request</button><p class="msg" role="status"></p></form></section>
 <section id="download"><div class="panel"><h2>Download</h2><p>Already approved? Get a code by email.</p><form id="fCode"><input name="email" type="email" placeholder="Registered email" aria-label="Registered email" required><button class="btn">Send code</button></form><form id="fGet"><input name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6-digit code" aria-label="6-digit code" required><button class="btn">Verify and download</button></form><p class="msg" id="dmsg" role="status"></p><div id="links"></div></div></section>
 </section>
 </main>
@@ -75,17 +75,14 @@ dialog{margin:auto;border:0;background:none;max-width:96vw}dialog img{max-width:
 <dialog id="zoom"><img alt="Screenshot" onclick="this.parentNode.close()"></dialog>
 
 <script>
-const API_URL='https://script.google.com/macros/s/AKfycbxRvjQ-pcQBtb-0kEnqfvX-FkWvoGeg0uD7uwmAxZvI-mEmKvnnf4rR9vH46qr1pq5t/exec', SITE_KEY='PASTE_RECAPTCHA_SITE_KEY';
+const API_URL='https://script.google.com/macros/s/AKfycbwDTZT2iPV9JNQwexB4V0qDnHy9Qbudn04JncT5SgAz62TSqu5tS_IlHEVN2IHb4CDO/exec';
 const $=s=>document.querySelector(s), el=(t,x,c)=>{const e=document.createElement(t);if(x)e.textContent=x;if(c)e.className=c;return e;};
 const root=document.documentElement;
-let cap,token,email;
+let capId,token,email;
 
 function paintToggle(){const d=root.dataset.theme==='dark',b=$('#theme');b.textContent=d?'☀️':'🌙';b.setAttribute('aria-label',d?'Switch to light theme':'Switch to dark theme');}
-function renderCap(){if(!window.grecaptcha||!grecaptcha.render)return;const h=el('div');$('#cap').replaceChildren(h);cap=grecaptcha.render(h,{sitekey:SITE_KEY,theme:root.dataset.theme,size:innerWidth<380?'compact':'normal'});}
-$('#theme').onclick=()=>{root.dataset.theme=root.dataset.theme==='dark'?'light':'dark';try{localStorage.setItem('theme',root.dataset.theme)}catch(e){}paintToggle();renderCap();};
+$('#theme').onclick=()=>{root.dataset.theme=root.dataset.theme==='dark'?'light':'dark';try{localStorage.setItem('theme',root.dataset.theme)}catch(e){}paintToggle();};
 paintToggle();
-window.onCap=renderCap;
-if(!SITE_KEY.startsWith('PASTE')){const s=el('script');s.src='https://www.google.com/recaptcha/api.js?onload=onCap&render=explicit';document.head.append(s);}
 
 const view=$('#view');
 [['Schematic editor','Place parts and wire up your circuit.'],['Live oscilloscope','Watch waveforms while you tune values.'],['Dual screen scope','See waves, XY and FFT views.'],['Bode plot','Check how your circuit responds across frequencies.'],['Digital logic','Build logic circuits with IEEE gate shapes.'],['Phone view','Work on your circuits from an Android phone.']].forEach(([t,d],i)=>{const b=el('button',t);b.type='button';b.onclick=()=>{view.src=`shots/${i+1}.jpg`;view.alt=t;$('#cap2').textContent=d;view.style.animation='none';view.offsetWidth;view.style.animation='';document.querySelectorAll('#tabs button').forEach(x=>x.setAttribute('aria-pressed',x===b));};$('#tabs').append(b);});
@@ -95,7 +92,9 @@ view.onclick=()=>{$('#zoom img').src=view.src;$('#zoom').showModal();};
 
 async function api(q){if(API_URL.startsWith('PASTE'))throw new Error('The website is not connected yet. See the setup guide.');const r=await(await fetch(API_URL,{method:'POST',body:JSON.stringify(q)})).json();if(!r.ok)throw new Error(r.msg);return r;}
 function on(id,msg,fn){$(id).onsubmit=async e=>{e.preventDefault();const f=e.target,m=msg?$(msg):f.querySelector('.msg'),b=f.querySelector('button');b.disabled=true;m.textContent='Please wait…';try{m.textContent=await fn(Object.fromEntries(new FormData(f)),f)||'';}catch(x){m.textContent=x.message;}b.disabled=false;};}
-on('#fReg',null,async(d,f)=>{const ready=()=>window.grecaptcha&&cap!==undefined;const r=await api({...d,action:'register',captcha:ready()?grecaptcha.getResponse(cap):''}).finally(()=>ready()&&grecaptcha.reset(cap));f.reset();return r.msg;});
+async function newQuestion(){$('#q').textContent='Loading the robot check…';$('#ans').value='';try{const r=await api({action:'captcha'});capId=r.id;$('#q').textContent=`I am not a robot: what is ${r.question}?`;}catch(x){$('#q').textContent=`The robot check could not load. ${x.message} Select “New question” to retry.`;}}
+$('#newq').onclick=newQuestion;newQuestion();
+on('#fReg',null,async(d,f)=>{try{const r=await api({...d,action:'register',capId});f.reset();return r.msg;}finally{newQuestion();}});
 on('#fCode','#dmsg',async d=>{email=d.email;return(await api({action:'code',email})).msg;});
 on('#fGet','#dmsg',async d=>{const r=await api({action:'download',email,code:d.code});$('#links').replaceChildren(...[['Download for Windows',r.exe],['Download for Android',r.apk]].map(([t,u])=>{const a=el('a',t,'btn');a.href=u;a.target='_blank';a.rel='noopener';return a;}));return'Verified. Choose your download.';});
 on('#fAdm',null,async d=>{token=(await api({...d,action:'login'})).token;await load();});
