@@ -285,7 +285,7 @@ const LIB={};const CATS=[];
 let _rot=0;
 const Lw=(g,...p)=>{g.beginPath();g.moveTo(p[0],p[1]);for(let i=2;i<p.length;i+=2)g.lineTo(p[i],p[i+1]);g.stroke();};
 const CIR=(g,x,y,r,f)=>{g.beginPath();g.arc(x,y,r,0,6.2832);if(f)g.fill();g.stroke();};
-const TXT=(g,s,x,y,sz=.6,al='center')=>{g.save();g.translate(x,y);g.rotate(-_rot*Math.PI/2);g.font=sz+'px sans-serif';g.textAlign=al;g.textBaseline='middle';g.fillText(s,0,0);g.restore();};
+const TXT=(g,s,x,y,sz=.6,al='center')=>{g.save();g.translate(x,y);UF(g);g.font=sz+'px sans-serif';g.textAlign=al;g.textBaseline='middle';g.fillText(s,0,0);g.restore();};
 const AH=(g,x,y,dx,dy,s=.28)=>{const l=Math.hypot(dx,dy)||1;dx/=l;dy/=l;g.beginPath();g.moveTo(x,y);g.lineTo(x-dx*s+dy*s*.45,y-dy*s-dx*s*.45);g.lineTo(x-dx*s-dy*s*.45,y-dy*s+dx*s*.45);g.closePath();g.fill();};
 function boxPins(l,r,t=[],b=[]){
   const N=Math.max(l.length,r.length,1),off=Math.floor(N/2),pins=[];
@@ -311,7 +311,7 @@ const DRAW={};
 DRAW.R=g=>{Lw(g,-2,0,-1,0);Lw(g,-1,0,-.8,-.4,-.4,.4,0,-.4,.4,.4,.8,-.4,1,0);Lw(g,1,0,2,0);};
 DRAW.VR=g=>{DRAW.R(g);Lw(g,-.9,.9,.9,-.9);AH(g,.9,-.9,1,-1);};
 DRAW.POT=(g)=>{DRAW.R(g);Lw(g,0,-2,0,-.55);AH(g,0,-.5,0,1);};
-DRAW.C=g=>{Lw(g,-2,0,-.25,0);Lw(g,.25,0,2,0);Lw(g,-.25,-.8,-.25,.8);Lw(g,.25,-.8,.25,.8);};
+DRAW.C=g=>{Lw(g,-2,0,-.25,0);Lw(g,.25,0,2,0);Lw(g,-.25,-.8,-.25,.8);g.beginPath();g.moveTo(.5,-.8);g.quadraticCurveTo(0,0,.5,.8);g.stroke();};
 DRAW.CP=g=>{Lw(g,-2,0,-.25,0);Lw(g,.4,0,2,0);Lw(g,-.25,-.8,-.25,.8);g.beginPath();g.arc(1.2,0,1,Math.PI*.8,Math.PI*1.2);g.stroke();g.beginPath();g.arc(1.2,0,1,Math.PI*.8,Math.PI*1.2,false);g.stroke();Lw(g,.2,-.8,.2,.8);TXT(g,'+',-.9,-.6,.7);};
 DRAW.L=g=>{Lw(g,-2,0,-1.2,0);Lw(g,1.2,0,2,0);g.beginPath();g.moveTo(-1.2,0);for(let k=0;k<4;k++)g.arc(-.9+.6*k,0,.3,Math.PI,0);g.stroke();};
 DRAW.XFMR=g=>{Lw(g,-2,-1,-.4,-1);Lw(g,-2,1,-.4,1);Lw(g,2,-1,.4,-1);Lw(g,2,1,.4,1);
@@ -329,7 +329,7 @@ DRAW.IDC=g=>{Lw(g,0,-2,0,-1);Lw(g,0,1,0,2);CIR(g,0,0,1);Lw(g,0,.6,0,-.5);AH(g,0,
 DRAW.IAC=g=>{DRAW.IDC(g);};
 DRAW.BAT=g=>{Lw(g,0,-2,0,-.35);Lw(g,0,.35,0,2);Lw(g,-.8,-.35,.8,-.35);Lw(g,-.4,.35,.4,.35);TXT(g,'+',.9,-.8,.6);};
 DRAW.GND=g=>{Lw(g,0,0,0,.6);Lw(g,-.8,.6,.8,.6);Lw(g,-.5,.95,.5,.95);Lw(g,-.2,1.3,.2,1.3);};
-DRAW.LABEL=(g,c)=>{Lw(g,0,0,.5,-.4,.5,.4,0,0);g.save();g.font='.6px sans-serif';g.textAlign='left';g.textBaseline='middle';g.translate(.7,0);g.rotate(-_rot*Math.PI/2);g.fillText(c.p.name||'NET',0,0);g.restore();};
+DRAW.LABEL=(g,c)=>{Lw(g,0,0,.5,-.4,.5,.4,0,0);g.save();g.font='.6px sans-serif';g.textAlign='left';g.textBaseline='middle';g.translate(.7,0);UF(g);g.fillText(c.p.name||'NET',0,0);g.restore();};
 DRAW.D=(g,c,st)=>{
   const t=c.type;Lw(g,-2,0,-.6,0);Lw(g,.6,0,2,0);
   g.beginPath();g.moveTo(-.6,-.6);g.lineTo(-.6,.6);g.lineTo(.6,0);g.closePath();
@@ -369,21 +369,24 @@ DRAW.BOX=(g,c,st,d)=>{
   g.save();g.fillStyle=st.accent||st.text;TXT(g,nb,0,(y0+y1)/2-0,Math.min(.9,3.4/Math.max(3,nb.length)*.9+.1));g.restore();
 };
 function gateYs(n){return n===1?[0]:n===2?[-1,1]:n===3?[-1,0,1]:[-2,-1,1,2];}
-DRAW.GATE=(g,c,st,d)=>{
-  const n=d.nin,ys=gateYs(n),H=n===4?2.5:1.5,op=d.op,bub=op==='NAND'||op==='NOR'||op==='XNOR'||op==='NOT';
-  const endx=bub?1.5:1.75;
-  g.save();g.fillStyle=st.bg||'transparent';
-  g.beginPath();
-  if(op==='AND'||op==='NAND'){g.moveTo(-2,-H);g.lineTo(0,-H);g.arc(0,0,H,-Math.PI/2,Math.PI/2);g.lineTo(-2,H);g.closePath();}
-  else if(op==='OR'||op==='NOR'||op==='XOR'||op==='XNOR'){g.moveTo(-2,-H);g.bezierCurveTo(-.2,-H,1,-H*.55,1.75,0);g.bezierCurveTo(1,H*.55,-.2,H,-2,H);g.quadraticCurveTo(-1.2,0,-2,-H);g.closePath();}
-  else{g.moveTo(-1.5,-1);g.lineTo(1.5,0);g.lineTo(-1.5,1);g.closePath();}
-  if(st.bg)g.fill();g.stroke();g.restore();
-  if(op==='XOR'||op==='XNOR'){g.beginPath();g.moveTo(-2.4,-H);g.quadraticCurveTo(-1.6,0,-2.4,H);g.stroke();}
-  const ox=(op==='AND'||op==='NAND')?H:(op==='NOT'||op==='BUF')?1.5:1.75;
-  if(bub){CIR(g,ox+.25,0,.25);Lw(g,ox+.5,0,3,0);}else Lw(g,ox,0,3,0);
-  const sx=(op==='NOT'||op==='BUF')?-1.5:(op==='OR'||op==='NOR'||op==='XOR'||op==='XNOR')?-2:-2;
-  ys.forEach(y=>{const bx=(op==='XOR'||op==='XNOR')?-2.3:sx;Lw(g,-3,y,bx+ (op==='OR'||op==='NOR'||op==='XOR'||op==='XNOR'?.45:0),y);});
-  if(op==='TRI'){}
+DRAW.GATE=(g,c,st,d)=>{ /* IEEE Std 91 distinctive shapes, textbook style */
+  const n=d.gate.nin,ys=gateYs(n),H=1.5,op=d.gate.op,and=op==='AND'||op==='NAND',or=op==='OR'||op==='NOR'||op==='XOR'||op==='XNOR',xor=op==='XOR'||op==='XNOR',bub=op==='NAND'||op==='NOR'||op==='XNOR'||op==='NOT';
+  const ink=g.strokeStyle,sel=ink===TC.ac,edge=ink,dark=parseInt(String(TC.sym).slice(1,3),16)>128;
+  const back=y=>{const t=(y/H+1)/2;return -1.7+2.6*t*(1-t);};
+  const paint=()=>{if(!dark){g.fillStyle='#fff';g.fill();}g.strokeStyle=edge;g.lineWidth=.2;g.stroke();};
+  g.save();g.beginPath();
+  if(and){g.moveTo(-1.5,-H);g.lineTo(.4,-H);g.bezierCurveTo(1.2,-1.35,1.75,-.8,1.75,0);g.bezierCurveTo(1.75,.8,1.2,1.35,.4,H);g.lineTo(-1.5,H);g.closePath();}
+  else if(or){g.moveTo(-1.7,-H);g.lineTo(-.4,-H);g.bezierCurveTo(.6,-H,1.45,-.9,2,0);g.bezierCurveTo(1.45,.9,.6,H,-.4,H);g.lineTo(-1.7,H);g.quadraticCurveTo(-.4,0,-1.7,-H);g.closePath();}
+  else{g.moveTo(-1.5,-1.3);g.lineTo(1.5,0);g.lineTo(-1.5,1.3);g.closePath();}
+  paint();
+  if(xor){g.beginPath();g.moveTo(-2.15,-H);g.quadraticCurveTo(-.85,0,-2.15,H);g.strokeStyle=ink;g.stroke();}
+  g.restore();g.save();g.lineWidth=.16;
+  if(n===4){Lw(g,-1.6,-2.2,-1.6,-H);Lw(g,-1.6,H,-1.6,2.2);}
+  const ox=or?2:and?1.75:1.5;
+  if(bub){g.beginPath();g.arc(ox+.28,0,.28,0,6.2832);paint();g.strokeStyle=ink;g.lineWidth=.16;Lw(g,ox+.56,0,3,0);}else Lw(g,ox,0,3,0);
+  ys.forEach(y=>{let x=and||!or?-1.5:(Math.abs(y)<H?back(y):-1.6);if(xor)x=back(y)-.45;Lw(g,-3,y,x,y);});
+  g.fillStyle=ink;ys.forEach((y,i)=>TXT(g,'ABCD'[i],-2.65,y-.45,.65));TXT(g,'Q',2.75,-.5,.65);
+  g.restore();
 };
 DRAW.TRI=(g,c,st,d)=>{g.beginPath();g.moveTo(-1.5,-1);g.lineTo(1.5,0);g.lineTo(-1.5,1);g.closePath();g.stroke();Lw(g,-3,0,-1.5,0);Lw(g,1.5,0,3,0);Lw(g,0,-2,0,-.5);};
 DRAW.DSW=(g,c,st)=>{const on=c.p.value;g.strokeRect(-1.5,-.8,3,1.6);Lw(g,1.5,0,2,0);Lw(g,-1.5,0,-2,0);
@@ -609,12 +612,12 @@ for(const t in LIB){const d=LIB[t];if(d.pinsx)d.pins=d.pinsx.map(p=>p.slice(0,3)
 const MACROS=[];
 /* pin helpers */
 function rotP(x,y,r){r&=3;return r===0?[x,y]:r===1?[-y,x]:r===2?[-x,-y]:[y,-x];}
-function pinPos(c,i){const d=LIB[c.type],p=d.pins[i],[rx,ry]=rotP(p[0],p[1],c.rot||0);return [c.x+rx,c.y+ry];}
+function pinPos(c,i){const d=LIB[c.type],p=d.pins[i],[rx,ry]=rotP(c.flip?-p[0]:p[0],p[1],c.rot||0);return [c.x+rx,c.y+ry];}
 function compBBox(c){const d=LIB[c.type];let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
   const pts=[];d.pins.forEach(p=>pts.push([p[0],p[1]]));
   if(d.body){pts.push([d.body[0],d.body[1]],[d.body[2],d.body[3]]);}else pts.push([-1.3,-1.3],[1.3,1.3]);
   if(d.gate)pts.push([-2,-2.5],[2,2.5]);
-  for(const [x,y] of pts){const [rx,ry]=rotP(x,y,c.rot||0);x0=Math.min(x0,rx);y0=Math.min(y0,ry);x1=Math.max(x1,rx);y1=Math.max(y1,ry);}
+  for(const [x,y] of pts){const [rx,ry]=rotP(c.flip?-x:x,y,c.rot||0);x0=Math.min(x0,rx);y0=Math.min(y0,ry);x1=Math.max(x1,rx);y1=Math.max(y1,ry);}
   return [c.x+x0,c.y+y0,c.x+x1,c.y+y1];}
 function nextRef(sch,type){const pre=LIB[type].prefix;let n=1;const used=new Set(sch.comps.map(c=>c.ref));while(used.has(pre+n))n++;return pre+n;}
 /* =====================================================================
@@ -2428,7 +2431,7 @@ function compState(c,ci,sim,live){
   return st;}
 function drawComp(g,c,ci,sim,live,sel,stat){
   const d=LIB[c.type];const st=compState(c,ci,sim,live);if(stat)st.dv=null;
-  g.save();g.translate(c.x,c.y);g.rotate((c.rot||0)*Math.PI/2);_rot=c.rot||0;
+  g.save();g.translate(c.x,c.y);g.rotate((c.rot||0)*Math.PI/2);_rot=c.rot||0;_flip=!!c.flip;if(_flip)g.scale(-1,1);
   g.strokeStyle=sel?TC.ac:TC.sym;g.fillStyle=sel?TC.ac:TC.sym;g.lineWidth=.08;g.lineCap='round';g.lineJoin='round';
   if(sel&&d.body){}st.bg=null;
   const fn=DRAW[d.draw];if(fn){try{fn(g,c,st,d);}catch(e){}}
@@ -3776,14 +3779,14 @@ function buildReport(){
   const root=$('#ws-report');root.innerHTML='';const N=P().notes;const body=h('div',{class:'scroll',style:'flex:1;padding:12px;max-width:900px'});root.append(body);
   const inp=(k,l,ta)=>{const i=h(ta?'textarea':'input',{value:N[k]||'',rows:ta?5:undefined,style:'width:100%;'+(ta?'font:13px sans-serif':''),onkeydown:e=>e.stopPropagation(),oninput:e=>{N[k]=e.target.value;markDirty();}});if(ta)i.textContent=N[k]||'';return h('div',{style:'margin:6px 0'},h('div',{class:'mut'},l),i);};
   body.append(h('h3',{style:'margin:0 0 6px'},'Experiment report'),h('div',{class:'mut'},'Generates a real PDF with the circuit diagram, parts list, simulation settings, measurements, theory-versus-simulation tables, waveform/timing captures, PCB image, BOM and your notes.'),
-    inp('title','Report title'),inp('student','Name / class / date'),inp('observations','Observations',true),inp('conclusion','Conclusion',true));
+    inp('title','Report title'),inp('student','Student name'),inp('regno','Register number'),inp('exptitle','Experiment title'),inp('observations','Observations',true),inp('conclusion','Conclusion',true));
   const opts={circ:1,bom:1,sim:1,exp:1,wave:1,pcb:1,hist:1};const lab={circ:'Circuit diagram & parts list',sim:'Simulation settings & measurements',exp:'Theory vs simulated results',wave:'Waveform / timing captures',pcb:'PCB image & BOM',hist:'Simulation history'};
   const cbs=h('div',{class:'row',style:'flex-wrap:wrap'});for(const k of ['circ','sim','exp','wave','pcb','hist'])cbs.append(h('label',{style:'flex-basis:auto;margin-right:12px'},h('input',{type:'checkbox',checked:true,onchange:e=>opts[k]=e.target.checked}),' '+lab[k]));
   body.append(cbs,h('div',{class:'row'},h('button',{class:'pri',onclick:()=>makeReport(opts)},'Generate PDF report'),h('button',{onclick:()=>{const t=h('div');const done=Object.entries(P().expDone);t.append(h('div',null,`Experiments recorded: ${done.length}`));modal('Summary',t);}},'Progress summary')));
 }
 function makeReport(opt){
   const p=P(),N=p.notes,doc=new PDF();const title=N.title||p.name+' – experiment report';
-  doc.text(title,20,true,doc.M,'0.1 0.3 0.6');doc.text('Generated '+new Date().toLocaleString()+(N.student?'   |   '+N.student:''),9,false,doc.M,'0.4 0.4 0.4');doc.text('Project: '+p.name+'   |   Mode: '+App.mode,9,false,doc.M,'0.4 0.4 0.4');
+  doc.text(title,20,true,doc.M,'0.1 0.3 0.6');doc.text('Generated '+new Date().toLocaleString()+'',9,false,doc.M,'0.4 0.4 0.4');doc.text('Name: '+(N.student||'________')+'   |   Register number: '+(N.regno||'________'),11,true,doc.M);doc.text('Experiment: '+(N.exptitle||p.name),11,true,doc.M);doc.text('Project: '+p.name+'   |   Mode: '+App.mode,9,false,doc.M,'0.4 0.4 0.4');
   const sch=p.sch;if(opt.circ){doc.h1('1. Circuit');const cv=sch.comps.length?schToCanvas(2):null;if(cv)doc.image(cv,330);else doc.text('(empty schematic)',10);
     const rows=sch.comps.filter(c=>c.type!=='GND'&&c.type!=='LABEL'&&c.type!=='PROBE').map(c=>[c.ref,LIB[c.type].name,Object.entries(c.p).filter(([k,v])=>typeof v!=='object').slice(0,4).map(([k,v])=>k+'='+(typeof v==='number'?fmtSI(v,3):v)).join(', ')]);if(rows.length)doc.table(['Ref','Part','Parameters'],rows,[1,3,5]);}
   if(opt.sim){doc.h1('2. Simulation settings & measurements');const S=p.settings;doc.text(`Time/div ${fmtSI(S.timeDiv,3,'s')}, step ${S.dt>0?fmtSI(S.dt,3,'s'):'auto'}, transient stop ${fmtSI(S.tstop,3,'s')}, integration ${S.trap?'trapezoidal':'backward Euler'}, initial conditions ${S.uic}.`,10);
@@ -4119,6 +4122,41 @@ const open2=openLive;openLive=function(){if($('#live'))return;open2();const ov=$
   const btn=h('button',{onclick:()=>{const on=ov.classList.toggle('dual');btn.classList.toggle('on',on);setTimeout(()=>SC.plot&&SC.plot.resize(),30);}},'Dual');
   hdr.insertBefore(btn,hdr.children[1]);
   const id=setInterval(()=>{if(!ov.isConnected){clearInterval(id);return;}if(ov.classList.contains('dual'))cvs.forEach((cv,i)=>draw(cv,choice[i]));},100);};
+}catch(e){console.error(e);}})();
+/* ===== flip, experiment mode, research analysis ===== */
+let _flip=false;
+function UF(g){if(_flip)g.scale(-1,1);g.rotate(-_rot*Math.PI/2);}
+function flipSel(vertical){const cs=selComps();if(!cs.length){toast('Select a part first');return;}const f=followList(cs);
+  for(const c of cs){c.flip=!c.flip;c.rot=((vertical?2:4)-(c.rot||0))&3;}applyFollow(f);snapshot('Flip');topologyChanged();schNeed();}
+(function(){try{
+const st=document.createElement('style');st.textContent=`.side2{position:fixed;z-index:2400;top:0;right:0;bottom:0;width:min(420px,100%);overflow:auto;background:var(--bg2);border-left:2px solid var(--ac);padding:12px}
+.side2 table{border-collapse:collapse;width:100%}.side2 td,.side2 th{border:1px solid var(--bd);padding:4px}.side2 input,.side2 select{width:100%;min-height:36px}.side2 button{min-height:40px;margin:3px}.side2 canvas{width:100%;border:1px solid var(--bd)}`;document.head.append(st);
+function panel(title){document.querySelector('.side2')?.remove();const p=h('div',{class:'side2'});p.append(h('button',{style:'float:right',onclick:()=>p.remove()},'✕'),h('h3',null,title));document.body.append(p);return p;}
+function experiments(){const p=panel('Experiment mode');p.append(...EXPS.map(e=>h('button',{style:'display:block;width:100%;text-align:left',onclick:()=>start(e)},e.t)));}
+function start(e){newCircuit();if(e.tpl)insertTemplate(e.tpl,0,0);P().name=e.t;P().notes.exptitle=e.t;renderPTabs();rebuildSim();refreshAll();window.dispatchEvent(new KeyboardEvent('keydown',{key:'f'}));show(e);}
+function show(e){const p=panel(e.t);let rows=[];try{rows=e.run?e.run().rows||[]:[];}catch(x){}
+  const inputs=rows.map(()=>h('input',{type:'text'}));
+  p.append(h('p',null,h('b',null,'Aim: '),e.aim||''),...(e.theory||[]).map(t=>h('p',null,t)),h('b',null,'Steps'),h('ol',null,...(e.steps||[]).map(t=>h('li',null,t))),h('b',null,'Reading table'),
+    h('table',null,h('tr',null,h('th',null,'Quantity'),h('th',null,'Theory'),h('th',null,'My reading')),...(rows.length?rows:[]).map((r,i)=>h('tr',null,h('td',null,r.n),h('td',null,typeof r.th==='number'?fmtSI(r.th,3,r.u):String(r.th)),h('td',null,inputs[i])))),
+    h('button',{onclick:()=>{p.remove();openLive();}},'Open scope'),
+    h('button',{class:'pri',onclick:()=>{P().notes.observations=rows.map((r,i)=>r.n+': theory '+(typeof r.th==='number'?fmtSI(r.th,3,r.u):r.th)+', reading '+(inputs[i].value||'-')).join('\n');markDirty();p.remove();showWs('report');buildReport();}},'Send to report'));}
+/* Monte Carlo tolerance and sensitivity */
+function vpp(sch,ch){const s=new Sim(sch,{trap:true}),q=s.probes().find(x=>x.ch===ch);if(!q||!s.an)throw new Error('Connect a CH'+ch+' probe first.');const win=P().settings.timeDiv*10,r=s.runTransient(win*3,win/400,{});if(!r.ok)throw new Error(r.msg);
+  const t=s.rec.t,i=t.findIndex(x=>x>=win*2),y=s.vOf(q.net).slice(i);return Math.max(...y)-Math.min(...y);}
+function research(){const p=panel('Research analysis'),parts=P().sch.comps.filter(c=>['R','C','L'].includes(c.type));
+  const ch=h('select',null,...[2,1,3,4].map(n=>h('option',{value:n},'Output: CH'+n+' Vpp'))),tol=h('select',null,...[1,5,10,20].map(n=>h('option',{value:n,selected:n===5},'Tolerance ±'+n+' %'))),runs=h('select',null,...[50,100,200].map(n=>h('option',{value:n},n+' runs'))),out=h('div');
+  const go=()=>{try{if(!parts.length)throw new Error('Add a resistor, capacitor or inductor first.');const C=+ch.value,T=tol.value/100,N=+runs.value,v=[],k=c=>LIB[c.type].params[0].k;
+    for(let i=0;i<N;i++){const s=deep(P().sch);for(const c of s.comps)if(['R','C','L'].includes(c.type))c.p[k(c)]*=1+T*(2*Math.random()-1);v.push(vpp(s,C));}
+    const nom=vpp(deep(P().sch),C),mean=v.reduce((a,b)=>a+b)/N,sd=Math.sqrt(v.reduce((a,b)=>a+(b-mean)**2,0)/(N-1)),lo=Math.min(...v),hi=Math.max(...v);
+    const cv=h('canvas',{width:400,height:160}),g=cv.getContext('2d'),bins=Array(15).fill(0);for(const x of v)bins[Math.min(14,Math.floor((x-lo)/((hi-lo)||1)*15))]++;const m=Math.max(...bins);g.fillStyle='#1e9bd7';bins.forEach((b,i)=>g.fillRect(i*400/15+1,160-b/m*150,400/15-2,b/m*150));
+    const sens=parts.map(c=>{const s=deep(P().sch);s.comps.find(x=>x.id===c.id).p[k(c)]*=1.01;return [c.ref,nom?(vpp(s,C)-nom)/nom*100:0];});
+    const tr=(a,b)=>h('tr',null,h('td',null,a),h('td',null,b));
+    out.replaceChildren(h('table',null,...[['Nominal',nom],['Mean',mean],['Standard deviation',sd],['Minimum',lo],['Maximum',hi]].map(([a,x])=>tr(a,fmtSI(x,4,'V')))),h('p',null,'Spread of results'),cv,h('p',null,'Sensitivity: output change for +1 % in a part'),h('table',null,...sens.map(([a,x])=>tr(a,x.toFixed(3)+' %'))),
+      h('button',{onclick:()=>download('monte-carlo.csv','run,vpp\n'+v.map((x,i)=>(i+1)+','+x).join('\n'),'text/csv')},'Save CSV'));}catch(x){toast(x.message);}};
+  p.append(h('p',null,'Monte Carlo tolerance study with sensitivity.'),ch,tol,runs,h('button',{class:'pri',onclick:go},'Run analysis'),out);}
+const m0=miniInit;miniInit=function(){m0();$('#brand').after(h('button',{onclick:experiments},'🧪 Experiment'),h('button',{onclick:research},'📊 Research'));
+  $('#schtools').append(h('button',{title:'Flip left to right',onclick:()=>flipSel()},'⇋'),h('button',{title:'Flip top to bottom',onclick:()=>flipSel(true)},'⥯'));
+  $('#mbar')?.prepend(h('button',{onclick:()=>flipSel()},'Flip ⇋'),h('button',{onclick:()=>flipSel(true)},'Flip ⥯'));};
 }catch(e){console.error(e);}})();
 (function boot(){
   try{
