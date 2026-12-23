@@ -1,87 +1,58 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>EDA Platform</title>
-<meta name="description" content="Draw circuits, simulate them, watch the waveforms and design PCBs on Windows, Android or in the browser.">
-<script>let t;try{t=localStorage.getItem('theme')}catch(e){}document.documentElement.dataset.theme=t||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>EDA Platform</title>
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; frame-src https://www.youtube-nocookie.com; connect-src https://script.google.com https://script.googleusercontent.com; object-src 'none'; base-uri 'none'">
 <style>
-:root{color-scheme:light;--bg:#f3f6fb;--panel:#fff;--ink:#101a33;--mute:#53607a;--line:#d8e0ee;--grid:#2f5bea12;--brand:#2f5bea;--on:#fff;--a:#2f5bea;--b:#0b9d8a}
-[data-theme=dark]{color-scheme:dark;--bg:#0a1122;--panel:#121b31;--ink:#e8eefc;--mute:#9aa8c7;--line:#25324f;--grid:#7da2ff10;--brand:#7da2ff;--on:#08102a;--a:#ffd45a;--b:#48e0c7}
-*{box-sizing:border-box;margin:0}html{scroll-behavior:smooth}
-body{font:16px/1.65 Inter,system-ui,sans-serif;color:var(--ink);background:var(--bg) linear-gradient(var(--grid) 1px,transparent 1px) 0 0/32px 32px;background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);transition:background-color .25s,color .25s}
-h1,h2,h3,.logo{font-family:'Space Grotesk',system-ui,sans-serif;line-height:1.15}h2{font-size:clamp(1.6rem,4vw,2.3rem);margin-bottom:24px}h3{font-size:1.1rem;margin-bottom:6px}
-a{color:var(--brand)}:focus-visible{outline:3px solid var(--brand);outline-offset:3px}
-header{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 85%,transparent);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
-nav{max-width:1140px;margin:auto;padding:10px 20px;display:flex;align-items:center;gap:16px}
-.logo{font-weight:700;font-size:1.15rem;color:var(--ink);text-decoration:none;margin-right:auto;white-space:nowrap}
-.links{display:flex;gap:22px;overflow-x:auto;white-space:nowrap}.links a{color:var(--mute);text-decoration:none;padding:4px 0}.links a:hover{color:var(--ink)}
-#theme{flex:none;width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:var(--panel);color:var(--ink);font-size:1.1rem;cursor:pointer}
-section{max-width:1140px;margin:auto;padding:56px 20px;scroll-margin-top:60px}
-.hero{display:grid;grid-template-columns:1fr 1fr;gap:40px;align-items:center;padding-top:72px}
-h1{font-size:clamp(2.6rem,6.5vw,4.6rem);letter-spacing:-.03em}.lead{color:var(--mute);font-size:1.15rem;margin:18px 0 22px;max-width:30em}
-.btn{display:inline-block;border:1px solid var(--brand);border-radius:10px;padding:11px 20px;margin:6px 8px 0 0;background:var(--brand);color:var(--on);font:600 1rem Inter,system-ui,sans-serif;text-decoration:none;cursor:pointer}
-.btn:hover{filter:brightness(1.1)}.btn.alt{background:transparent;color:var(--ink);border-color:var(--line)}.btn:disabled{opacity:.5;cursor:wait}
-.scope{background:#071024;border:8px solid var(--panel);border-radius:22px;box-shadow:0 0 0 1px var(--line),0 30px 60px -20px #0007;overflow:hidden}
-.scope svg{display:block;width:100%;background:linear-gradient(#ffffff14 1px,transparent 1px) 0 0/100% 12.5%,linear-gradient(90deg,#ffffff14 1px,transparent 1px) 0 0/10% 100%}
-.scope path{fill:none;stroke-width:2.5;animation:run 4s linear infinite}@keyframes run{to{transform:translateX(-200px)}}
-.scope p{display:flex;justify-content:space-between;padding:8px 16px;color:#ffd45a;font-size:.85rem}.scope p span+span{color:#48e0c7}
-.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:24px}
-.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}.cards p,.panel>p{color:var(--mute)}
-#cards .panel span{font-size:1.7rem;display:block;margin-bottom:8px}
-.show{display:grid;grid-template-columns:300px minmax(0,1fr);gap:24px;align-items:center}
-#tabs{display:grid;gap:6px}#tabs button{text-align:left;font:600 1rem 'Space Grotesk',system-ui,sans-serif;color:var(--mute);background:none;border:0;border-left:3px solid var(--line);padding:12px 16px;cursor:pointer}
-#tabs button:hover{color:var(--ink)}#tabs button[aria-pressed=true]{color:var(--ink);background:var(--panel);border-left-color:var(--brand);border-radius:0 10px 10px 0}
-.win{background:var(--panel);border:1px solid var(--line);border-radius:16px;overflow:hidden;box-shadow:0 30px 60px -30px #0008}
-.bar{display:flex;gap:7px;padding:12px 16px;border-bottom:1px solid var(--line)}.bar i{width:11px;height:11px;border-radius:50%;background:var(--line)}
-#view{display:block;width:100%;height:clamp(220px,42vw,460px);object-fit:contain;background:#071024;color:#fff;cursor:zoom-in;animation:in .35s}@keyframes in{from{opacity:0}}
-.win figcaption{padding:14px 18px;color:var(--mute)}
-footer{border-top:1px solid var(--line);text-align:center;color:var(--mute);padding:32px 20px}
-dialog{margin:auto;border:0;background:none;max-width:96vw}dialog img{max-width:100%;max-height:90vh}dialog::backdrop{background:#000d}
-@media(max-width:820px){.show{grid-template-columns:minmax(0,1fr);gap:14px}#tabs{display:flex;overflow-x:auto}#tabs button{white-space:nowrap;border:1px solid var(--line);border-radius:30px;padding:8px 16px}#tabs button[aria-pressed=true]{border-color:var(--brand);border-radius:30px}.hero{grid-template-columns:1fr}.hero{padding-top:36px}nav{flex-wrap:wrap}.links{order:3;width:100%;gap:18px}section{padding-block:40px;scroll-margin-top:100px}}
-@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
-.note{color:var(--mute);font-size:.9rem;margin-top:14px}.get .panel{display:flex;flex-direction:column;align-items:flex-start}.get span{font-size:2rem}.get .btn{margin-top:18px}
-</style>
-</head>
-<body>
-<header><nav><a class="logo" href="#top">⚡ EDA Platform</a><div class="links"><a href="#shots">Screens</a><a href="#features">Features</a><a href="#download">Download</a></div><button id="theme" type="button"></button></nav></header>
-
+:root{--bg:#070a1f;--ink:#f2f5ff;--mute:#aab4d8;--card:#ffffff10;--line:#ffffff26}[data-theme=light]{--bg:#f4f6ff;--ink:#111638;--mute:#505a80;--card:#ffffffd0;--line:#1b2a6b22}
+*{box-sizing:border-box;margin:0}html{scroll-behavior:smooth}body{font:16px/1.6 system-ui,sans-serif;background:var(--bg);color:var(--ink);overflow-x:hidden}
+body:before{content:"";position:fixed;inset:-20%;z-index:-1;background:radial-gradient(40% 35% at 20% 20%,#7b3ff266,transparent),radial-gradient(35% 35% at 85% 30%,#ff4d8d44,transparent),radial-gradient(45% 40% at 60% 85%,#00c2b055,transparent);animation:m 14s ease-in-out infinite alternate}@keyframes m{to{transform:translate(5%,4%) rotate(6deg)}}
+nav{position:sticky;top:0;z-index:9;display:flex;gap:18px;align-items:center;overflow-x:auto;padding:12px max(16px,calc(50% - 550px));backdrop-filter:blur(16px);border-bottom:1px solid var(--line);white-space:nowrap}nav b{margin-right:auto}nav a{color:var(--ink);text-decoration:none}
+section{max-width:1140px;margin:auto;padding:56px 20px;scroll-margin-top:60px}h1{font-size:clamp(2.5rem,7vw,4.8rem);line-height:1.05;letter-spacing:-.03em}h2{font-size:clamp(1.6rem,4vw,2.4rem);margin-bottom:22px;line-height:1.2}
+em{font-style:normal;background:linear-gradient(90deg,#ffd23f,#ff5d8f,#8b7bff);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero{display:grid;grid-template-columns:1.3fr .7fr;gap:36px;align-items:center}.chip{display:inline-block;border:1px solid var(--line);border-radius:30px;padding:4px 14px;margin:0 6px 10px 0;background:var(--card)}
+.btn{display:inline-block;border:0;border-radius:40px;padding:13px 24px;margin:8px 8px 0 0;background:linear-gradient(90deg,#ffd23f,#ff7a59);color:#17105c;font:700 1rem system-ui;text-decoration:none;cursor:pointer}.btn.alt{background:var(--card);color:var(--ink);border:1px solid var(--line)}.btn:disabled{opacity:.5}
+.g{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:24px;backdrop-filter:blur(14px)}.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}.cards .g:hover{transform:translateY(-5px);transition:.2s}
+.phone{width:min(300px,100%);margin:auto;aspect-ratio:9/16;border:8px solid #111;border-radius:34px;overflow:hidden;box-shadow:0 30px 70px -20px #7b3ff2;background:#000}.phone iframe{width:100%;height:100%;border:0}
+#strip{display:flex;gap:16px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:14px}#strip figure{flex:0 0 min(760px,88%);scroll-snap-align:center;padding:12px}#strip img{width:100%;height:clamp(200px,44vw,420px);object-fit:contain;background:#fff;border-radius:14px}
+input,textarea{width:100%;margin:6px 0;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit}.hp{position:absolute;left:-9999px}
+summary{cursor:pointer;font-weight:700}details{margin-bottom:10px}.msg{margin-top:10px;font-weight:600}#admin{display:none;max-width:700px}.req{margin-top:12px;word-break:break-word}footer{text-align:center;color:var(--mute);padding:30px;border-top:1px solid var(--line)}
+@media(max-width:800px){.hero{grid-template-columns:1fr}section{padding-block:38px}}@media(prefers-reduced-motion:reduce){*{animation:none!important;scroll-behavior:auto!important}}
+</style></head><body>
+<nav><b>⚡ EDA Platform</b><a href="#demo">Video</a><a href="#shots">Screens</a><a href="#features">Features</a><a href="#manual">Manual</a><a href="#register">Register</a><a href="#download">Download</a><a href="#admin">Admin</a><button id="theme" class="btn alt" style="margin:0;padding:4px 12px" aria-label="Change theme">◐</button></nav>
 <main id="site">
-<section class="hero" id="top">
-<div><h1>From schematic to circuit board</h1><p class="lead">Draw circuits, run them, watch the waves and design boards, on your computer or phone.</p>
-<a class="btn" href="EDA.html" target="_blank" rel="noopener">Open in browser</a><a class="btn alt" href="https://drive.google.com/uc?export=download&amp;id=1ztJsFVEMwYL0HHUfdXec0tKY0ehRlXh_">Download for Windows</a><a class="btn alt" href="https://drive.google.com/uc?export=download&amp;id=1FFgZNu7RAuCu4Dni1QREGE7lR0ogrCmi">Download for Android</a><p class="note">No sign-up or login needed.</p></div>
-<div class="scope" aria-hidden="true"><svg viewBox="0 0 400 240">
-<path stroke="#ffd45a" d="M0 80Q50 0 100 80T200 80T300 80T400 80T500 80T600 80"/>
-<path stroke="#48e0c7" d="M0 200V150H100V200H200V150H300V200H400V150H500V200H600"/>
-</svg><p><span>CH1 sine wave</span><span>CH2 square wave</span></p></div>
-</section>
-<section id="shots"><h2>See it in action</h2><div class="show"><div id="tabs" role="group" aria-label="Choose a screen"></div><figure class="win"><div class="bar" aria-hidden="true"><i></i><i></i><i></i></div><img id="view" alt=""><figcaption id="cap2" aria-live="polite"></figcaption></figure></div></section>
-<section id="features"><h2>Everything on one bench</h2><div class="cards" id="cards"></div></section>
-<section id="download"><h2>Download the app</h2><div class="cards get">
-<article class="panel"><span aria-hidden="true">💻</span><h3>Windows</h3><p>Desktop app that works offline.</p><a class="btn" href="https://drive.google.com/uc?export=download&amp;id=1ztJsFVEMwYL0HHUfdXec0tKY0ehRlXh_">Download .exe</a><p class="note">Open the downloaded file to install. If Windows shows a warning, check that the file came from this page before you continue.</p></article>
-<article class="panel"><span aria-hidden="true">📱</span><h3>Android</h3><p>For Android 7 or newer.</p><a class="btn" href="https://drive.google.com/uc?export=download&amp;id=1FFgZNu7RAuCu4Dni1QREGE7lR0ogrCmi">Download .apk</a><p class="note">Open the downloaded file. If Android asks, allow your browser to install it.</p></article>
-<article class="panel"><span aria-hidden="true">🌐</span><h3>Browser</h3><p>Start right away with nothing to install.</p><a class="btn alt" href="EDA.html" target="_blank" rel="noopener">Open in browser</a></article>
-</div></section>
+<section class="hero" id="demo"><div><span class="chip">💻 Windows</span><span class="chip">📱 Android</span><span class="chip">🌐 Browser</span><h1>Your electronics lab, <em>in your pocket.</em></h1><p style="font-size:1.2rem;color:var(--mute);margin:18px 0">Draw a circuit, run it, watch the waves and design the board. No bench instruments needed.</p>
+<a class="btn" href="EDA.html" target="_blank" rel="noopener">▶ Try it free in browser</a><a class="btn alt" href="#register">Get the app</a><a class="btn alt" href="https://drive.google.com/uc?export=download&amp;id=1zgnrN1hCtfpBpdbq7Wgi4n0ERfIFj1d5">📘 Download manual</a></div>
+<div><div class="phone" id="video"></div><p style="text-align:center"><a class="btn alt" href="https://youtube.com/shorts/YCBkLZiwN9g" target="_blank" rel="noopener">▶ Watch on YouTube</a></p></div></section>
+<section id="shots"><h2>See it <em>in action</em></h2><div id="strip"></div><button class="btn alt" data-s="-1" aria-label="Previous">‹</button><button class="btn alt" data-s="1" aria-label="Next">›</button></section>
+<section id="features"><h2>Everything on <em>one bench</em></h2><div class="cards" id="cards"></div></section>
+<section id="manual"><div class="g"><h2>User <em>manual</em></h2><p>Installation, every feature and worked analog and digital experiments. Free, no registration.</p><a class="btn" href="https://drive.google.com/uc?export=download&amp;id=1zgnrN1hCtfpBpdbq7Wgi4n0ERfIFj1d5">⬇ Download manual (PDF)</a><a class="btn alt" href="https://drive.google.com/file/d/1zgnrN1hCtfpBpdbq7Wgi4n0ERfIFj1d5/view" target="_blank" rel="noopener">Read online</a></div></section>
+<section><h2>Questions</h2><details class="g"><summary>Do I need to register to try it?</summary>No. The browser version opens directly. Registration is for the Windows and Android apps.</details><details class="g"><summary>Which email should I use?</summary>A Google account such as Gmail, because the files are shared privately through Google Drive.</details><details class="g"><summary>How long does approval take?</summary>You get an email within 24 hours.</details></section>
+<section id="register"><form class="g" id="fReg"><h2>Request the app</h2><input name="name" placeholder="Full name" required maxlength="100"><input name="email" type="email" placeholder="Google account email" required><input name="mobile" type="tel" placeholder="Mobile number"><input name="org" placeholder="College / organisation" required><textarea name="purpose" placeholder="Why do you need it?" maxlength="200"></textarea><input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+<label><input type="checkbox" id="human" required style="width:auto"> I am not a robot</label><div id="cap" hidden><span id="q"></span><input name="answer" inputmode="numeric" placeholder="Answer" required></div><p>Your details are stored only to review your request.</p><button class="btn">Send request</button><p class="msg" role="status"></p></form></section>
+<section id="download"><div class="g"><h2>Approved? <em>Download</em></h2><form id="fCode"><input name="email" type="email" placeholder="Registered email" required><button class="btn">Send code</button></form><form id="fGet"><input name="code" inputmode="numeric" placeholder="6-digit code" required><button class="btn">Verify</button></form><p class="msg" id="dmsg" role="status"></p><div id="links"></div></div></section>
 </main>
-
-<footer><p>Developed by S. Alwyn Rajiv, AP/ECE<br>Software support: NanJoni’s Technologies Pvt. Ltd.</p></footer>
-<dialog id="zoom"><img alt="Screenshot" onclick="this.parentNode.close()"></dialog>
-
+<section id="admin"><div class="g" id="login"><h2>Admin login</h2><form id="fAdm"><input name="user" placeholder="User name" required><input name="pass" type="password" placeholder="Password" required><button class="btn">Send login code</button></form><form id="fOtp"><input name="code" inputmode="numeric" placeholder="Code from email" required><button class="btn">Log in</button></form><p class="msg" id="amsg"></p></div><div id="list"></div></section>
+<footer>Developed by S. Alwyn Rajiv, AP/ECE<br>Software support: NanJoni’s Technologies Pvt. Ltd.</footer>
 <script>
-const $=s=>document.querySelector(s), el=(t,x,c)=>{const e=document.createElement(t);if(x)e.textContent=x;if(c)e.className=c;return e;};
-const root=document.documentElement;
-
-function paintToggle(){const d=root.dataset.theme==='dark',b=$('#theme');b.textContent=d?'☀️':'🌙';b.setAttribute('aria-label',d?'Switch to light theme':'Switch to dark theme');}
-$('#theme').onclick=()=>{root.dataset.theme=root.dataset.theme==='dark'?'light':'dark';try{localStorage.setItem('theme',root.dataset.theme)}catch(e){}paintToggle();};
-paintToggle();
-
-const view=$('#view');
-[['Schematic editor','Place parts and wire up your circuit.'],['Live oscilloscope','Watch waveforms while you tune values.'],['Dual screen scope','See waves, XY and FFT views.'],['Bode plot','Check how your circuit responds across frequencies.'],['Digital logic','Build logic circuits with IEEE gate shapes.'],['Phone view','Work on your circuits from an Android phone.']].forEach(([t,d],i)=>{const b=el('button',t);b.type='button';b.onclick=()=>{view.src=`shots/${i+1}.jpg`;view.alt=t;$('#cap2').textContent=d;view.style.animation='none';view.offsetWidth;view.style.animation='';document.querySelectorAll('#tabs button').forEach(x=>x.setAttribute('aria-pressed',x===b));};$('#tabs').append(b);});
-$('#tabs button').click();
-view.onclick=()=>{$('#zoom img').src=view.src;$('#zoom').showModal();};
-[['🔌','Build','Place, wire, rotate and flip parts.'],['📈','Analyse','Scope, FFT, Bode, DC sweep and logic analyzer.'],['🎛️','Tune','Change values and watch the waves respond.'],['🧪','Experiments','Aim, steps and reading table together.'],['📊','Research','Tolerance and sensitivity studies.'],['🟩','PCB','Board layout, 3D preview and Gerber export.'],['💻','Windows','Installs as a desktop app and works offline.'],['📱','Android','Runs on Android 7 or newer.']].forEach(([i,a,b])=>{const d=el('div','','panel');d.append(el('span',i),el('h3',a),el('p',b));$('#cards').append(d);});
-
-</script>
-</body>
-</html>
+const API_URL='https://script.google.com/macros/s/AKfycbxm9iup8-FAWf_or_AcR3UKxRyd4-_k8h5W3ntgGcHx8TJSYZBMcpx2vflPd6neTWz0/exec';
+const $=s=>document.querySelector(s),el=(t,x,c)=>{const e=document.createElement(t);if(x)e.textContent=x;if(c)e.className=c;return e;};
+// YouTube refuses to play (error 153) in a page opened from a local file, so show a link there instead.
+if(location.protocol.startsWith('http')){const f=el('iframe');f.referrerPolicy='strict-origin-when-cross-origin';f.allow='autoplay; encrypted-media; picture-in-picture';f.allowFullscreen=true;f.title='EDA Platform video';f.src='https://www.youtube-nocookie.com/embed/YCBkLZiwN9g?autoplay=1&mute=1&loop=1&playlist=YCBkLZiwN9g&playsinline=1&rel=0&origin='+encodeURIComponent(location.origin);$('#video').append(f);}
+else{const a=el('a','▶ Watch the video on YouTube','btn');a.href='https://youtube.com/shorts/YCBkLZiwN9g';a.target='_blank';a.rel='noopener';$('#video').style.cssText='display:grid;place-content:center;text-align:center;padding:16px';$('#video').append(a);}
+$('#theme').onclick=()=>{const r=document.documentElement;r.dataset.theme=r.dataset.theme==='light'?'':'light';};
+['Schematic editor','Live oscilloscope','Dual screen scope','Bode plot','Digital logic','Phone view'].forEach((t,i)=>{const f=el('figure','','g'),m=el('img');m.src=`shots/${i+1}.jpg`;m.alt=t;m.loading='lazy';f.append(m,el('figcaption',t));$('#strip').append(f);});
+[['🔌 Build','Place, wire, rotate and flip parts.'],['📈 Analyse','Scope, FFT, Bode, DC sweep, logic analyzer.'],['🎛 Tune','Change values and watch waves respond.'],['🧪 Experiments','Aim, steps and reading table together.'],['📊 Research','Tolerance and sensitivity studies.'],['🟩 PCB','Layout, 3D preview and Gerber export.']].forEach(([a,b])=>{const d=el('div','','g');d.append(el('h3',a),el('p',b));$('#cards').append(d);});
+document.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>$('#strip').scrollBy({left:b.dataset.s*$('#strip').clientWidth*.88,behavior:'smooth'}));
+let capId,email,user,token;
+async function api(q){if(API_URL.startsWith('PASTE'))throw new Error('The website is not connected yet.');const r=await(await fetch(API_URL,{method:'POST',body:JSON.stringify(q)})).json();if(!r.ok)throw new Error(r.msg);return r;}
+async function question(){const r=await api({action:'captcha'});capId=r.id;$('#q').textContent=`What is ${r.question}?`;$('#cap').hidden=false;}
+$('#human').onchange=e=>{if(e.target.checked)question().catch(x=>$('#fReg .msg').textContent=x.message);};
+function on(id,out,fn){$(id).onsubmit=async e=>{e.preventDefault();const f=e.target,m=$(out),b=f.querySelector('button');b.disabled=true;m.textContent='Please wait…';try{m.textContent=await fn(Object.fromEntries(new FormData(f)),f)||'';}catch(x){m.textContent=x.message;}b.disabled=false;};}
+on('#fReg','#fReg .msg',async(d,f)=>{try{const r=await api({...d,action:'register',capId});f.reset();$('#cap').hidden=true;return r.msg;}catch(x){if($('#human').checked)question().catch(()=>{});throw x;}});
+on('#fCode','#dmsg',async d=>{email=d.email;return(await api({action:'code',email})).msg;});
+on('#fGet','#dmsg',async d=>{const r=await api({action:'download',email,code:d.code});$('#links').replaceChildren(...[['Windows .exe',r.exe],['Android .apk',r.apk]].map(([t,u])=>{const a=el('a','⬇ '+t,'btn');a.href=u;a.target='_blank';a.rel='noopener';return a;}));return'Verified. Sign in to Google with the same email to download.';});
+on('#fAdm','#amsg',async d=>{user=d.user;const r=await api({action:'login',...d});$('#fAdm').reset();return r.msg;});
+on('#fOtp','#amsg',async(d,f)=>{token=(await api({action:'otp',user,code:d.code})).token;f.reset();await load();});
+async function load(){const r=await api({action:'list',token});$('#login').hidden=true;const out=el('button','Log out','btn alt'),ref=el('button','Refresh','btn alt');ref.onclick=load;out.onclick=async()=>{await api({action:'logout',token}).catch(()=>{});location.reload();};
+$('#list').replaceChildren(el('h2',`Requests (${r.rows.length})`),ref,out,...r.rows.map(x=>{const d=el('div','','g req');d.append(el('b',`${x.name} · ${x.status}`),el('p',`${x.email} · ${x.mobile} · ${x.org}`),el('p',x.purpose));for(const[t,s]of[['Approve','Approved'],['Reject','Rejected']]){const b=el('button',t,'btn'+(s==='Rejected'?' alt':''));b.onclick=async()=>{b.disabled=true;try{await api({action:'decide',token,id:x.id,status:s});await load();}catch(e){alert(e.message);b.disabled=false;}};d.append(b);}return d;}));}
+function route(){const a=location.hash==='#admin';$('#admin').style.display=a?'block':'none';$('#site').style.display=a?'none':'block';}addEventListener('hashchange',route);route();
+</script></body></html>
