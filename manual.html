@@ -36,10 +36,19 @@ addEventListener('keydown',e=>{const k={ArrowRight:()=>turn(1),ArrowLeft:()=>tur
 let x0=null;addEventListener('touchstart',e=>x0=e.touches.length===1&&z<=1?e.touches[0].clientX:null,{passive:true});
 addEventListener('touchend',e=>{if(x0===null)return;const dx=e.changedTouches[0].clientX-x0;if(Math.abs(dx)>50)turn(dx<0?1:-1)});
 addEventListener('resize',size);
+const ID={v1:'1zgnrN1hCtfpBpdbq7Wgi4n0ERfIFj1d5',v12:'1DoSYKaLU3O-7ChuaUfExlm__gM7Pdmg6'}[v];
+function jsonp(url){return new Promise((ok,no)=>{const n='cb'+Math.random().toString(36).slice(2),s=document.createElement('script'),done=()=>{clearTimeout(t);s.remove();delete window[n]},t=setTimeout(()=>{done();no(new Error('No reply from the script'))},60000);
+ window[n]=d=>{done();ok(d)};s.onerror=()=>{done();no(new Error('The script could not be reached'))};s.src=url+'&callback='+n;document.head.append(s)})}
+async function get(url){try{return await(await fetch(url)).json()}catch(e){return jsonp(url)}}
+function driveView(why){$('#msg').remove();$('#book').remove();document.querySelectorAll('.bar')[1].textContent='Book view is unavailable ('+why+'). Showing the Google Drive viewer.';$('#out').hidden=$('#in').hidden=$('#zoom').hidden=true;
+ const f=document.createElement('iframe');f.src=`https://drive.google.com/file/d/${ID}/preview`;f.title='Manual';f.style.cssText='border:0;width:100%;height:100%;background:#fff';$('#stage').append(f)}
 (async()=>{try{
- const r=await(await fetch(API_URL+'?pdf='+v)).json();if(!r.data)throw new Error(r.error||'No manual received');
+ if(!window.pdfjsLib)throw new Error('reader library did not load');
+ const chunks=[];let parts=1;
+ for(let i=0;i<parts;i++){const r=await get(`${API_URL}?pdf=${v}&part=${i}`);if(!r.data)throw new Error(r.error||'the script sent no manual; deploy the new Code.gs');parts=r.parts||1;chunks.push(Uint8Array.from(atob(r.data),c=>c.charCodeAt(0)));$('#msg').textContent=`Opening the manual… ${Math.round((i+1)/parts*100)}%`}
+ const all=new Uint8Array(chunks.reduce((n,c)=>n+c.length,0));let at=0;for(const c of chunks){all.set(c,at);at+=c.length}
  pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
- pdf=await pdfjsLib.getDocument({data:Uint8Array.from(atob(r.data),c=>c.charCodeAt(0))}).promise;
+ pdf=await pdfjsLib.getDocument({data:all}).promise;
  const f=(await pdf.getPage(1)).getViewport({scale:1});ratio=f.width/f.height;size();await show();$('#msg').remove();
-}catch(e){$('#msg').textContent='The manual could not be opened. Check that the updated Code.gs is deployed and your internet is on. ('+e.message+')'}})();
+}catch(e){driveView(e.message)}})();
 </script></body></html>
