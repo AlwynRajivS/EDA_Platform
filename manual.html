@@ -1,0 +1,39 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>EDA Platform Manual</title>
+<style>
+*{box-sizing:border-box;margin:0}body{min-height:100vh;background:radial-gradient(circle at 30% 20%,#3b2a7a,#070a1f 70%);color:#fff;font:15px system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:12px;overflow-x:hidden}
+#book{position:relative;display:flex;perspective:2000px;box-shadow:0 30px 60px #000a}
+.pg{width:var(--w);height:var(--h);background:#fff center/contain no-repeat}
+#leaf{position:absolute;top:0;width:var(--w);height:var(--h);transform-style:preserve-3d;transition:transform .8s cubic-bezier(.4,.1,.2,1);z-index:2}
+#leaf div{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;box-shadow:inset 0 0 40px #0003}#leaf div+div{transform:rotateY(180deg)}
+button,label{font:inherit;font-weight:700;border:0;border-radius:30px;padding:10px 20px;background:#ffd23f;color:#17105c;cursor:pointer}button:disabled{opacity:.4}
+.bar{display:flex;gap:12px;align-items:center;flex-wrap:wrap;justify-content:center}
+</style></head><body>
+<p id="msg" role="status">Loading manual…</p><label id="pick" hidden>Choose the manual PDF<input type="file" accept="application/pdf" hidden></label>
+<div id="book"></div>
+<div class="bar"><button id="prev">‹ Previous</button><span id="num"></span><button id="next">Next ›</button></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script>
+const $=s=>document.querySelector(s),file=new URLSearchParams(location.search).get('v')==='old'?'manual_v1.1.pdf':'manual_v1.2.pdf';
+let pdf,page=1,busy=false,two,cache={};
+function size(){two=innerWidth>760;let h=innerHeight-110,w=h*.707;const max=(innerWidth-24)/(two?2:1);if(w>max){w=max;h=w/.707}document.body.style.setProperty('--w',w+'px');document.body.style.setProperty('--h',h+'px')}
+function img(n){if(n<1||n>pdf.numPages)return Promise.resolve('none');return cache[n]||(cache[n]=pdf.getPage(n).then(async p=>{const v=p.getViewport({scale:1.6}),c=document.createElement('canvas');c.width=v.width;c.height=v.height;await p.render({canvasContext:c.getContext('2d'),viewport:v}).promise;return`url(${c.toDataURL('image/jpeg',.85)})`}))}
+const div=u=>{const d=document.createElement('div');d.className='pg';d.style.backgroundImage=u;return d};
+function status(){const last=two?page+1:page;$('#num').textContent=`Page ${page}${two&&last<=pdf.numPages?'–'+last:''} of ${pdf.numPages}`;$('#prev').disabled=page<=1;$('#next').disabled=last>=pdf.numPages}
+async function show(){const list=two?[page,page+1]:[page];$('#book').replaceChildren(...(await Promise.all(list.map(img))).map(div));status()}
+async function turn(d){const step=two?2:1,to=page+d*step;if(!pdf||busy||to<1||to>pdf.numPages)return;busy=true;
+ const fwd=d>0,[front,back,under]=await Promise.all(two?[img(fwd?page+1:page),img(fwd?to:to+1),img(fwd?to+1:to)]:[img(fwd?page:to),Promise.resolve('none'),img(fwd?to:page)]);
+ const pages=$('#book').children,leaf=document.createElement('div');leaf.id='leaf';leaf.append(div(front),div(back));
+ const right=two&&fwd;leaf.style.left=right?'var(--w)':'0';leaf.style.transformOrigin=two&&!fwd?'right center':'left center';
+ if(two)pages[fwd?1:0].style.backgroundImage=under;else if(fwd)pages[0].style.backgroundImage=under;
+ const end=two?`rotateY(${fwd?-180:180}deg)`:'rotateY(-180deg)';
+ if(!two&&!fwd)leaf.style.transform=end;
+ $('#book').append(leaf);leaf.offsetWidth;leaf.style.transform=!two&&!fwd?'rotateY(0deg)':end;
+ setTimeout(async()=>{page=to;await show();busy=false},850)}
+async function open_(src){try{pdf=await pdfjsLib.getDocument(src).promise;cache={};page=1;$('#msg').textContent='';$('#pick').hidden=true;size();await show()}catch(e){$('#msg').textContent=`Could not load ${file}. You can choose the PDF from your device.`;$('#pick').hidden=false}}
+if(window.pdfjsLib){pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';open_(file)}else $('#msg').textContent='The reader could not load. Check your internet connection.';
+$('#pick input').onchange=async e=>{const f=e.target.files[0];if(f)open_({data:await f.arrayBuffer()})};
+$('#next').onclick=()=>turn(1);$('#prev').onclick=()=>turn(-1);
+addEventListener('keydown',e=>{if(e.key==='ArrowRight')turn(1);if(e.key==='ArrowLeft')turn(-1)});
+let x0;addEventListener('touchstart',e=>x0=e.touches[0].clientX,{passive:true});addEventListener('touchend',e=>{const dx=e.changedTouches[0].clientX-x0;if(Math.abs(dx)>50)turn(dx<0?1:-1)});
+addEventListener('resize',()=>{if(pdf){size();if(two&&page%2===0)page--;show()}});
+</script></body></html>
