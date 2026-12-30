@@ -23,7 +23,7 @@ function size(){const s=$('#stage');let h=s.clientHeight-20,w=h*ratio;if(w>s.cli
 function img(n){return cache[n]||(cache[n]=pdf.getPage(n).then(async p=>{const vp=p.getViewport({scale:1800/p.getViewport({scale:1}).width}),c=document.createElement('canvas');c.width=vp.width;c.height=vp.height;await p.render({canvasContext:c.getContext('2d'),viewport:vp}).promise;return`url(${c.toDataURL('image/jpeg',.88)})`}))}
 const div=(u,c)=>{const d=document.createElement('div');d.className='pg '+(c||'');d.style.backgroundImage=u;return d};
 function status(){$('#num').textContent=`Page ${page} of ${pdf.numPages}`;$('#prev').disabled=page<=1;$('#next').disabled=page>=pdf.numPages}
-async function show(){$('#book').replaceChildren(div(await img(page)));status()}
+async function show(){$('#book').replaceChildren(div(await img(page)));status();setTimeout(async()=>{for(const n of [page+1,page+2,page-1])if(n>0&&n<=pdf.numPages)await img(n)},50)}
 async function turn(d){const to=page+d;if(!pdf||busy||to<1||to>pdf.numPages)return;busy=true;
  const [a,b]=await Promise.all([img(page),img(to)]),away='rotateY(-110deg)';
  const under=div(d>0?b:a),leaf=div(d>0?a:b,'leaf');if(d<0)leaf.style.transform=away;
@@ -42,13 +42,22 @@ function jsonp(url){return new Promise((ok,no)=>{const n='cb'+Math.random().toSt
 async function get(url){try{return await(await fetch(url)).json()}catch(e){return jsonp(url)}}
 function driveView(why){$('#msg').remove();$('#book').remove();document.querySelectorAll('.bar')[1].textContent='Book view is unavailable ('+why+'). Showing the Google Drive viewer.';$('#out').hidden=$('#in').hidden=$('#zoom').hidden=true;
  const f=document.createElement('iframe');f.src=`https://drive.google.com/file/d/${ID}/preview`;f.title='Manual';f.style.cssText='border:0;width:100%;height:100%;background:#fff';$('#stage').append(f)}
+const LOCAL=v==='v1'?'manual_v1.pdf':'manual_v1.2.pdf';
+const part=async i=>{const r=await get(`${API_URL}?pdf=${v}&part=${i}`);if(!r.data)throw new Error(r.error||'the script sent no manual');return{parts:r.parts||1,bytes:Uint8Array.from(atob(r.data),c=>c.charCodeAt(0))}};
+async function fromDrive(){const key='manual-'+v;let store=null;
+ try{store=await caches.open('manual-pdf');const hit=await store.match(key);if(hit&&Date.now()-hit.headers.get('x-saved')<6048e5)return new Uint8Array(await hit.arrayBuffer())}catch(e){}
+ const first=await part(0);let done=1;const say=()=>$('#msg').textContent=`Opening the manual… ${Math.round(done/first.parts*100)}%`;say();
+ const rest=await Promise.all(Array.from({length:first.parts-1},(_,i)=>part(i+1).then(p=>{done++;say();return p})));
+ const all=new Uint8Array(await new Blob([first,...rest].map(p=>p.bytes)).arrayBuffer());
+ if(store)store.put(key,new Response(all.slice(),{headers:{'x-saved':Date.now()}})).catch(()=>{});
+ return all}
 (async()=>{try{
  if(!window.pdfjsLib)throw new Error('reader library did not load');
- const chunks=[];let parts=1;
- for(let i=0;i<parts;i++){const r=await get(`${API_URL}?pdf=${v}&part=${i}`);if(!r.data)throw new Error(r.error||'the script sent no manual; deploy the new Code.gs');parts=r.parts||1;chunks.push(Uint8Array.from(atob(r.data),c=>c.charCodeAt(0)));$('#msg').textContent=`Opening the manual… ${Math.round((i+1)/parts*100)}%`}
- const all=new Uint8Array(chunks.reduce((n,c)=>n+c.length,0));let at=0;for(const c of chunks){all.set(c,at);at+=c.length}
  pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
- pdf=await pdfjsLib.getDocument({data:all}).promise;
+ // 1. fastest: the PDF stored beside this page
+ try{const t=pdfjsLib.getDocument({url:LOCAL});t.onProgress=p=>{if(p.total)$('#msg').textContent=`Opening the manual… ${Math.min(99,Math.round(p.loaded/p.total*100))}%`};pdf=await t.promise}
+ // 2. otherwise from Drive, through the script
+ catch(e){pdf=await pdfjsLib.getDocument({data:await fromDrive()}).promise}
  const f=(await pdf.getPage(1)).getViewport({scale:1});ratio=f.width/f.height;size();await show();$('#msg').remove();
 }catch(e){driveView(e.message)}})();
 </script></body></html>
