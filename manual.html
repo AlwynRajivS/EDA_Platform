@@ -1,39 +1,45 @@
 <!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>EDA Platform Manual</title>
 <style>
-*{box-sizing:border-box;margin:0}body{min-height:100vh;background:radial-gradient(circle at 30% 20%,#3b2a7a,#070a1f 70%);color:#fff;font:15px system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:12px;overflow-x:hidden}
-#book{position:relative;display:flex;perspective:2000px;box-shadow:0 30px 60px #000a}
-.pg{width:var(--w);height:var(--h);background:#fff center/contain no-repeat}
-#leaf{position:absolute;top:0;width:var(--w);height:var(--h);transform-style:preserve-3d;transition:transform .8s cubic-bezier(.4,.1,.2,1);z-index:2}
-#leaf div{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;box-shadow:inset 0 0 40px #0003}#leaf div+div{transform:rotateY(180deg)}
-button,label{font:inherit;font-weight:700;border:0;border-radius:30px;padding:10px 20px;background:#ffd23f;color:#17105c;cursor:pointer}button:disabled{opacity:.4}
-.bar{display:flex;gap:12px;align-items:center;flex-wrap:wrap;justify-content:center}
-</style></head><body>
-<p id="msg" role="status">Loading manual…</p><label id="pick" hidden>Choose the manual PDF<input type="file" accept="application/pdf" hidden></label>
-<div id="book"></div>
+*{box-sizing:border-box;margin:0}body{height:100vh;height:100dvh;display:flex;flex-direction:column;background:radial-gradient(circle at 30% 20%,#3b2a7a,#070a1f 70%);color:#fff;font:15px system-ui,sans-serif}
+.bar{display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap;padding:10px}
+button{font:700 15px system-ui;border:0;border-radius:30px;padding:9px 16px;background:#ffd23f;color:#17105c;cursor:pointer}button:disabled{opacity:.4}
+#stage{flex:1;overflow:auto;display:flex;padding:8px;user-select:none}
+#book{position:relative;margin:auto;flex:none;perspective:2200px;box-shadow:-6px 0 0 #cfc8e8,0 30px 60px #000b;background:#fff}
+.pg{position:absolute;inset:0;background:#fff center/contain no-repeat}
+.leaf{z-index:2;transform-origin:left center;transition:transform .9s cubic-bezier(.45,.05,.25,1);backface-visibility:hidden;-webkit-backface-visibility:hidden;box-shadow:8px 0 30px #0006}
+.leaf:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#0004,transparent 18%,transparent 80%,#0002)}
+#msg{position:absolute;top:45%;left:0;right:0;text-align:center;padding:0 20px}
+</style></head><body oncontextmenu="return false">
+<div class="bar"><b id="title"></b><button id="out" aria-label="Zoom out">−</button><span id="zoom">100%</span><button id="in" aria-label="Zoom in">+</button></div>
+<div id="stage"><div id="book"></div></div><p id="msg" role="status">Opening the manual…</p>
 <div class="bar"><button id="prev">‹ Previous</button><span id="num"></span><button id="next">Next ›</button></div>
+<script src="config.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script>
-const $=s=>document.querySelector(s),file=new URLSearchParams(location.search).get('v')==='old'?'manual_v1.1.pdf':'manual_v1.2.pdf';
-let pdf,page=1,busy=false,two,cache={};
-function size(){two=innerWidth>760;let h=innerHeight-110,w=h*.707;const max=(innerWidth-24)/(two?2:1);if(w>max){w=max;h=w/.707}document.body.style.setProperty('--w',w+'px');document.body.style.setProperty('--h',h+'px')}
-function img(n){if(n<1||n>pdf.numPages)return Promise.resolve('none');return cache[n]||(cache[n]=pdf.getPage(n).then(async p=>{const v=p.getViewport({scale:1.6}),c=document.createElement('canvas');c.width=v.width;c.height=v.height;await p.render({canvasContext:c.getContext('2d'),viewport:v}).promise;return`url(${c.toDataURL('image/jpeg',.85)})`}))}
-const div=u=>{const d=document.createElement('div');d.className='pg';d.style.backgroundImage=u;return d};
-function status(){const last=two?page+1:page;$('#num').textContent=`Page ${page}${two&&last<=pdf.numPages?'–'+last:''} of ${pdf.numPages}`;$('#prev').disabled=page<=1;$('#next').disabled=last>=pdf.numPages}
-async function show(){const list=two?[page,page+1]:[page];$('#book').replaceChildren(...(await Promise.all(list.map(img))).map(div));status()}
-async function turn(d){const step=two?2:1,to=page+d*step;if(!pdf||busy||to<1||to>pdf.numPages)return;busy=true;
- const fwd=d>0,[front,back,under]=await Promise.all(two?[img(fwd?page+1:page),img(fwd?to:to+1),img(fwd?to+1:to)]:[img(fwd?page:to),Promise.resolve('none'),img(fwd?to:page)]);
- const pages=$('#book').children,leaf=document.createElement('div');leaf.id='leaf';leaf.append(div(front),div(back));
- const right=two&&fwd;leaf.style.left=right?'var(--w)':'0';leaf.style.transformOrigin=two&&!fwd?'right center':'left center';
- if(two)pages[fwd?1:0].style.backgroundImage=under;else if(fwd)pages[0].style.backgroundImage=under;
- const end=two?`rotateY(${fwd?-180:180}deg)`:'rotateY(-180deg)';
- if(!two&&!fwd)leaf.style.transform=end;
- $('#book').append(leaf);leaf.offsetWidth;leaf.style.transform=!two&&!fwd?'rotateY(0deg)':end;
- setTimeout(async()=>{page=to;await show();busy=false},850)}
-async function open_(src){try{pdf=await pdfjsLib.getDocument(src).promise;cache={};page=1;$('#msg').textContent='';$('#pick').hidden=true;size();await show()}catch(e){$('#msg').textContent=`Could not load ${file}. You can choose the PDF from your device.`;$('#pick').hidden=false}}
-if(window.pdfjsLib){pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';open_(file)}else $('#msg').textContent='The reader could not load. Check your internet connection.';
-$('#pick input').onchange=async e=>{const f=e.target.files[0];if(f)open_({data:await f.arrayBuffer()})};
-$('#next').onclick=()=>turn(1);$('#prev').onclick=()=>turn(-1);
-addEventListener('keydown',e=>{if(e.key==='ArrowRight')turn(1);if(e.key==='ArrowLeft')turn(-1)});
-let x0;addEventListener('touchstart',e=>x0=e.touches[0].clientX,{passive:true});addEventListener('touchend',e=>{const dx=e.changedTouches[0].clientX-x0;if(Math.abs(dx)>50)turn(dx<0?1:-1)});
-addEventListener('resize',()=>{if(pdf){size();if(two&&page%2===0)page--;show()}});
+const $=s=>document.querySelector(s),v=new URLSearchParams(location.search).get('v')==='v1'?'v1':'v12';
+let pdf,page=1,z=1,ratio=.707,busy=false,cache={};
+$('#title').textContent='Manual · Version '+(v==='v1'?'1':'1.2');
+function size(){const s=$('#stage');let h=s.clientHeight-20,w=h*ratio;if(w>s.clientWidth-24){w=s.clientWidth-24;h=w/ratio}$('#book').style.cssText=`width:${w*z}px;height:${h*z}px`;$('#zoom').textContent=Math.round(z*100)+'%'}
+function img(n){return cache[n]||(cache[n]=pdf.getPage(n).then(async p=>{const vp=p.getViewport({scale:1800/p.getViewport({scale:1}).width}),c=document.createElement('canvas');c.width=vp.width;c.height=vp.height;await p.render({canvasContext:c.getContext('2d'),viewport:vp}).promise;return`url(${c.toDataURL('image/jpeg',.88)})`}))}
+const div=(u,c)=>{const d=document.createElement('div');d.className='pg '+(c||'');d.style.backgroundImage=u;return d};
+function status(){$('#num').textContent=`Page ${page} of ${pdf.numPages}`;$('#prev').disabled=page<=1;$('#next').disabled=page>=pdf.numPages}
+async function show(){$('#book').replaceChildren(div(await img(page)));status()}
+async function turn(d){const to=page+d;if(!pdf||busy||to<1||to>pdf.numPages)return;busy=true;
+ const [a,b]=await Promise.all([img(page),img(to)]),away='rotateY(-110deg)';
+ const under=div(d>0?b:a),leaf=div(d>0?a:b,'leaf');if(d<0)leaf.style.transform=away;
+ $('#book').replaceChildren(under,leaf);leaf.offsetWidth;leaf.style.transform=d>0?away:'none';
+ setTimeout(()=>{page=to;show();busy=false;$('#stage').scrollTo(0,0)},950)}
+function zoom(d){z=Math.min(3,Math.max(.5,z+d));size()}
+$('#next').onclick=()=>turn(1);$('#prev').onclick=()=>turn(-1);$('#in').onclick=()=>zoom(.25);$('#out').onclick=()=>zoom(-.25);
+$('#book').ondblclick=()=>{z=z>1?1:2;size()};
+addEventListener('keydown',e=>{const k={ArrowRight:()=>turn(1),ArrowLeft:()=>turn(-1),'+':()=>zoom(.25),'=':()=>zoom(.25),'-':()=>zoom(-.25)}[e.key];if(k)k()});
+let x0=null;addEventListener('touchstart',e=>x0=e.touches.length===1&&z<=1?e.touches[0].clientX:null,{passive:true});
+addEventListener('touchend',e=>{if(x0===null)return;const dx=e.changedTouches[0].clientX-x0;if(Math.abs(dx)>50)turn(dx<0?1:-1)});
+addEventListener('resize',size);
+(async()=>{try{
+ const r=await(await fetch(API_URL+'?pdf='+v)).json();if(!r.data)throw new Error(r.error||'No manual received');
+ pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+ pdf=await pdfjsLib.getDocument({data:Uint8Array.from(atob(r.data),c=>c.charCodeAt(0))}).promise;
+ const f=(await pdf.getPage(1)).getViewport({scale:1});ratio=f.width/f.height;size();await show();$('#msg').remove();
+}catch(e){$('#msg').textContent='The manual could not be opened. Check that the updated Code.gs is deployed and your internet is on. ('+e.message+')'}})();
 </script></body></html>
